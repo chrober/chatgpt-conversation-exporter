@@ -164,6 +164,27 @@ test("multifile ZIP retains exact conversation JSON, manifest and binary entries
     assert.equal(compareExports(readExport(archive), JSON.parse(json)).verdict, "identical");
 });
 
+test("multifile ZIP central directory matches local flags and compression method", async () => {
+    for (const compress of [false, true]) {
+        const options = compress ? {} : { CompressionStream: null, Response: null };
+        const result = await compressFilesToZip([
+            { name: "chat.json", bytes: "Some UTF-8 text: äöü" },
+            { name: "attachment.bin", bytes: new Uint8Array([0, 1, 2, 255]) }
+        ], options);
+        const bytes = Buffer.from(await result.blob.arrayBuffer());
+        let central = bytes.readUInt32LE(bytes.length - 22 + 16);
+        for (let i = 0; i < 2; i++) {
+            assert.equal(bytes.readUInt32LE(central), 0x02014b50);
+            const local = bytes.readUInt32LE(central + 42);
+            assert.equal(bytes.readUInt16LE(central + 8), bytes.readUInt16LE(local + 6));
+            assert.equal(bytes.readUInt16LE(central + 10), bytes.readUInt16LE(local + 8));
+            assert.equal(bytes.readUInt16LE(central + 10), compress ? 8 : 0);
+            central += 46 + bytes.readUInt16LE(central + 28) +
+                bytes.readUInt16LE(central + 30) + bytes.readUInt16LE(central + 32);
+        }
+    }
+});
+
 test("multifile ZIP refuses unsafe and duplicate paths", async () => {
     const files = [
         { name: "chat.json", bytes: "x" },
