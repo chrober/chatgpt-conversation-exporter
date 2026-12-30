@@ -740,9 +740,10 @@ async function compressFilesToZip(entries, options = {}) {
         const ch = new DataView(central.buffer);
         ch.setUint32(0, 0x02014b50, true);
         ch.setUint16(4, 20, true);
-        ch.setUint16(6, 0x0800, true);
-        ch.setUint16(8, method, true);
-        ch.setUint16(12, 33, true);
+        ch.setUint16(6, 20, true);
+        ch.setUint16(8, 0x0800, true);
+        ch.setUint16(10, method, true);
+        ch.setUint16(14, 33, true);
         ch.setUint32(16, crc32(raw), true);
         ch.setUint32(20, compressed.byteLength, true);
         ch.setUint32(24, raw.byteLength, true);
